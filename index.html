@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelompok 4 — Smart Dehydrator IoT Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      /* Palet Latar Kuning & Cream Hangat */
+      --cream-light: #fffdf7;
+      --cream-warm: #fef7e0;
+      --yellow-soft: #fde68a;
+      --amber-accent: #f59e0b;
+      --amber-dark: #b45309;
+
+      /* Palet Aksen Kartu (Biru + Hijau + Kuning) */
+      --card-glass: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(251, 191, 36, 0.35);
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+
+      --blue-main: #2563eb;
+      --blue-soft: #dbeafe;
+      --green-main: #16a34a;
+      --green-lime: #65a30d;
+      --green-soft: #dcfce7;
+      --yellow-pill: #fef3c7;
+
+      --radius-xl: 24px;
+      --shadow-warm: 0 14px 36px rgba(180, 83, 9, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #fffdf7 0%, #fef6d8 48%, #fde9a8 100%);
+      background-attachment: fixed;
+      color: var(--text-dark);
+      padding: 18px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* PARTIKEL EMOJI MELAYANG DI DEPAN DISPLAY (SEMI-TRANSPARAN & TEMBUS KLIK) */
+    .floating-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 99;
+    }
+
+    .float-emoji {
+      position: absolute;
+      bottom: -55px;
+      user-select: none;
+      opacity: 0;
+      animation: floatUp linear infinite;
+      filter: drop-shadow(0 4px 10px rgba(217, 119, 6, 0.14));
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) rotate(0deg) scale(0.8);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.28;
+      }
+      35% {
+        transform: translateY(-35vh) translateX(26px) rotate(16deg) scale(1.05);
+        opacity: 0.32;
+      }
+      70% {
+        transform: translateY(-72vh) translateX(-24px) rotate(-14deg) scale(0.95);
+        opacity: 0.26;
+      }
+      100% {
+        transform: translateY(-112vh) translateX(18px) rotate(12deg) scale(0.85);
+        opacity: 0;
+      }
+    }
+
+    /* SHELL UTAMA */
+    .app-shell {
+      max-width: 1340px;
+      margin: 0 auto;
+      background: rgba(255, 253, 247, 0.76);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 30px;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(146, 64, 14, 0.11);
+      min-height: calc(100vh - 36px);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* SIDEBAR KIRI */
+    .sidebar {
+      background: rgba(255, 255, 255, 0.82);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      border-right: 1px solid rgba(251, 191, 36, 0.28);
+    }
+
+    .logo-box {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 6px 18px;
+      border-bottom: 1px dashed rgba(245, 158, 11, 0.28);
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #f59e0b, #16a34a, #2563eb);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.28);
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      line-height: 1.15;
+    }
+
+    .logo-sub {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--amber-dark);
+      margin-top: 2px;
+    }
+
+    .nav-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.9px;
+      padding: 14px 10px 8px;
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .nav-item:hover {
+      background: #fef3c7;
+      color: var(--amber-dark);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, #dcfce7, #fef9c3);
+      color: #166534;
+      font-weight: 700;
+      border: 1px solid rgba(34, 197, 94, 0.25);
+    }
+
+    /* BOX ANGGOTA KELOMPOK 4 DI SIDEBAR */
+    .team-card {
+      background: linear-gradient(150deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1.5px solid #fcd34d;
+      border-radius: 20px;
+      padding: 15px 14px;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.08);
+    }
+
+    .team-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(217, 119, 6, 0.3);
+    }
+
+    .team-header span {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #92400e;
+      letter-spacing: 0.4px;
+    }
+
+    .team-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .team-member {
+      background: rgba(255, 255, 255, 0.88);
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .member-name {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.25;
+    }
+
+    .member-nim {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      padding: 1px 7px;
+      border-radius: 6px;
+      margin-top: 3px;
+    }
+
+    /* BOX LINK LANGSUNG KE SPREADSHEET */
+    .spreadsheet-promo-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      text-decoration: none;
+      padding: 18px 14px 15px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #1d4ed8 0%, #15803d 58%, #d97706 100%);
+      color: #ffffff;
+      box-shadow: 0 14px 28px rgba(21, 128, 61, 0.22);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .spreadsheet-promo-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 34px rgba(29, 78, 216, 0.3);
+    }
+
+    .promo-badge-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #facc15;
+      color: #1e293b;
+      display: grid;
+      place-items: center;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 14px rgba(250, 204, 21, 0.45);
+      font-size: 1.05rem;
+    }
+
+    .spreadsheet-promo-card h3 {
+      font-size: 0.94rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .spreadsheet-promo-card p {
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.9);
+      margin-bottom: 12px;
+    }
+
+    .promo-cta-btn {
+      display: block;
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 11px;
+      background: #ffffff;
+      color: #1e3a8a;
+      font-size: 0.78rem;
+      font-weight: 800;
+      transition: background 0.2s;
+    }
+
+    .spreadsheet-promo-card:hover .promo-cta-btn {
+      background: #fef08a;
+    }
+
+    /* CANVAS UTAMA */
+    .main-canvas {
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .top-header h1 {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .top-header p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: #15803d;
+      box-shadow: var(--shadow-warm);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.55; }
+    }
+
+    /* KARTU BENTO UMUM */
+    .bento-card {
+      background: var(--card-glass);
+      border-radius: var(--radius-xl);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-warm);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+    }
+
+    /* BARIS 1: 3 KARTU ATAS */
+    .top-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .card-setpoint {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 45%, rgba(254, 240, 138, 0.68) 100%);
+      border: 1.5px solid #facc15;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .icon-chip {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .chip-yellow { background: #fef3c7; color: #b45309; }
+    .chip-blue   { background: #dbeafe; color: #1d4ed8; }
+    .chip-green  { background: #dcfce7; color: #15803d; }
+
+    .big-number {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+
+    .big-number .unit {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .card-sub {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    .tag-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+    .tag-yellow { background: #fef3c7; color: #92400e; }
+    .tag-green  { background: #dcfce7; color: #166534; }
+    .tag-blue   { background: #dbeafe; color: #1e40af; }
+
+    /* BARIS 2: MODERN RADIAL RING GAUGE */
+    .gauges-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .section-heading {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .section-desc {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .range-chip {
+      font-size: 0.73rem;
+      font-weight: 700;
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      padding: 5px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+
+    .modern-gauge-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .ring-wrapper {
+      position: relative;
+      width: 168px;
+      height: 168px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .ring-svg {
+      width: 168px;
+      height: 168px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: #f1f5f9;
+      stroke-width: 15;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke-width: 15;
+      stroke-linecap: round;
+      stroke-dasharray: 427.26; /* 2 * PI * 68 */
+      stroke-dashoffset: 427.26;
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 22px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff, #fffbeb);
+      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(245, 158, 11, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ring-emoji {
+      font-size: 1.15rem;
+      margin-bottom: 2px;
+    }
+
+    .ring-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      line-height: 1;
+    }
+
+    .ring-unit {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* PANEL DETAIL DI SAMPING RING GAUGE */
+    .gauge-metrics {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .metric-row {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #f1f5f9;
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .metric-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-label-row strong {
+      color: var(--text-dark);
+    }
+
+    .mini-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.55s ease;
+    }
+
+    .fill-temp {
+      background: linear-gradient(90deg, #2563eb, #16a34a, #f59e0b);
+    }
+
+    .fill-pwm {
+      background: linear-gradient(90deg, #2563eb, #65a30d, #eab308);
+    }
+
+    /* BARIS 3: GRAFIK */
+    .chart-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .chart-legends {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .leg-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .dot-green  { background: #16a34a; }
+    .dot-yellow { background: #eab308; }
+    .dot-blue   { background: #2563eb; }
+
+    .chart-canvas-wrap {
+      position: relative;
+      height: 270px;
+      width: 100%;
+    }
+
+    /* RESPONSIVE MOBILE & TABLET */
+    @media (max-width: 1060px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid rgba(251, 191, 36, 0.3);
+      }
+      .team-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      .app-shell {
+        border-radius: 22px;
+      }
+      .main-canvas {
+        padding: 16px 14px;
+      }
+      .top-cards-grid,
+      .gauges-grid {
+        grid-template-columns: 1fr;
+      }
+      .team-list {
+        grid-template-columns: 1fr;
+      }
+      .modern-gauge-body {
+        flex-direction: column;
+        text-align: center;
+      }
+      .gauge-metrics {
+        width: 100%;
+      }
+      .chart-canvas-wrap {
+        height: 230px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- PARTIKEL EMOJI MELAYANG DI DEPAN DISPLAY (SEMI-TRANSPARAN) -->
+  <div class="floating-bg" id="floatingBg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- SIDEBAR KIRI -->
+    <aside class="sidebar">
+      <div>
+        <!-- IDENTITAS KELOMPOK 4 -->
+        <div class="logo-box">
+          <div class="logo-icon">🔥</div>
+          <div>
+            <span class="logo-text">Kelompok 4</span>
+            <span class="logo-sub">Smart Food Dehydrator</span>
+          </div>
+        </div>
+
+        <nav class="nav-menu">
+          <div class="nav-label">KONTROL & TAMPILAN</div>
+          <a href="#" class="nav-item active">
+            <span>📊</span> Dashboard Utama
+          </a>
+          <button type="button" class="nav-item" id="btnSwitchSource">
+            <span>🔄</span> <span id="sourceLabel">Mode: Simulasi Live</span>
+          </button>
+          <button type="button" class="nav-item" id="btnResetGraph">
+            <span>🧹</span> Reset Grafik
+          </button>
+        </nav>
+
+        <!-- BOX NAMA ANGGOTA KELOMPOK 4 -->
+        <div class="nav-label">TIM PENYUSUN</div>
+        <div class="team-card">
+          <div class="team-header">
+            <span>👥 ANGGOTA KELOMPOK 4</span>
+          </div>
+          <ul class="team-list">
+            <li class="team-member">
+              <span class="member-name">Danar Lazuardi Wijaya</span>
+              <span class="member-nim">251611005</span>
+            </li>
+            <li class="team-member">
+              <span class="member-name">Zulverdi Hanif</span>
+              <span class="member-nim">251611017</span>
+            </li>
+            <li class="team-member">
+              <span class="member-name">Jazlyn Aisha Maharani</span>
+              <span class="member-nim">251611017</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- BOX LINK LANGSUNG KE SPREADSHEET -->
+      <a href="https://docs.google.com/spreadsheets/d/1BtdaUl07faotUQAb5rENXzJm3Lx38_yyZG0Zuv3Bkv0/edit?usp=sharing"
+         target="_blank"
+         rel="noopener noreferrer"
+         id="spreadsheetCardLink"
+         class="spreadsheet-promo-card">
+        <div class="promo-badge-icon">📑</div>
+        <h3>Data Spreadsheet</h3>
+        <p>Tekan box ini untuk membuka log rekaman suhu & PWM otomatis di Google Sheets.</p>
+        <span class="promo-cta-btn">Buka Spreadsheet ↗</span>
+      </a>
+    </aside>
+
+    <!-- AREA KONTEN UTAMA -->
+    <main class="main-canvas">
+      <header class="top-header">
+        <div>
+          <h1>Monitoring Dehydrator IoT</h1>
+          <p>Kendali Suhu Otomatis 3 Heater • PID Controller ESP32</p>
+        </div>
+        <span class="pill-live">
+          <span class="pulse-dot"></span>
+          <span id="liveStatusText">Live Telemetry</span>
+        </span>
+      </header>
+
+      <!-- BARIS 1: BOX SETPOINT 55°C + RINGKASAN SUHU & PWM -->
+      <section class="top-cards-grid">
+        <!-- BOX 1: SETPOINT 55.0 °C -->
+        <div class="bento-card card-setpoint">
+          <div class="card-top">
+            <span class="card-title">Target Setpoint</span>
+            <span class="icon-chip chip-yellow">🎯</span>
+          </div>
+          <div class="big-number">55.0 <span class="unit">°C</span></div>
+          <div class="card-sub">
+            <span class="tag-pill tag-yellow">Terkunci PID</span>
+            <span>Batas aman 56.0 °C</span>
+          </div>
+        </div>
+
+        <!-- BOX 2: SUHU AKTUAL RINGKAS -->
+        <div class="bento-card">
+          <div class="card-top">
+            <span class="card-title">Suhu Kabin Saat Ini</span>
+            <span class="icon-chip chip-blue">🌡️</span>
+          </div>
+          <div class="big-number"><span id="cardTempVal">27.6</span> <span class="unit">°C</span></div>
+          <div class="card-sub">
+            <span class="tag-pill tag-green" id="tempTrendBadge">Pemanasan Penuh (100%)</span>
+          </div>
+        </div>
+
+        <!-- BOX 3: OUTPUT PWM SAAT INI -->
+        <div class="bento-card">
+          <div class="card-top">
+            <span class="card-title">Daya Heater (PWM)</span>
+            <span class="icon-chip chip-green">⚡</span>
+          </div>
+          <div class="big-number"><span id="cardPwmPercent">100</span><span class="unit">%</span></div>
+          <div class="card-sub">
+            <span class="tag-pill tag-blue" id="cardPwmRaw">Nilai PWM: 255 / 255</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BARIS 2: 2 MODERN RADIAL RING GAUGE (SUHU & PWM) -->
+      <section class="gauges-grid">
+        <!-- GAUGE 1: SUHU KABIN -->
+        <div class="bento-card">
+          <div class="card-top">
+            <div>
+              <h2 class="section-heading">Gauge Suhu Kabin</h2>
+              <p class="section-desc">Indikator naik-turun suhu real-time (°C)</p>
+            </div>
+            <span class="range-chip">20°C – 70°C</span>
+          </div>
+
+          <div class="modern-gauge-body">
+            <div class="ring-wrapper">
+              <svg viewBox="0 0 168 168" class="ring-svg">
+                <defs>
+                  <linearGradient id="ringGradTemp" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#2563eb" />
+                    <stop offset="55%" stop-color="#16a34a" />
+                    <stop offset="100%" stop-color="#f59e0b" />
+                  </linearGradient>
+                </defs>
+                <circle cx="84" cy="84" r="68" class="ring-bg" />
+                <circle id="ringTempProgress" cx="84" cy="84" r="68" class="ring-progress" stroke="url(#ringGradTemp)" />
+              </svg>
+              <div class="ring-center">
+                <span class="ring-emoji">🔥</span>
+                <span class="ring-value" id="ringTempText">27.6</span>
+                <span class="ring-unit">Celcius (°C)</span>
+              </div>
+            </div>
+
+            <div class="gauge-metrics">
+              <div class="metric-row">
+                <div class="metric-label-row">
+                  <span>Progres ke Setpoint (55°C)</span>
+                  <strong id="tempProgressPct">15%</strong>
+                </div>
+                <div class="mini-bar-track">
+                  <div class="mini-bar-fill fill-temp" id="tempMiniBar" style="width: 15%"></div>
+                </div>
+              </div>
+              <div class="metric-row">
+                <div class="metric-label-row">
+                  <span>Selisih Terhadap Target</span>
+                  <strong id="tempDeltaLabel">-27.4 °C</strong>
+                </div>
+              </div>
+              <div class="metric-row">
+                <div class="metric-label-row">
+                  <span>Status 3 Heater PTC</span>
+                  <strong id="heaterStatusLabel" style="color: #16a34a;">AKTIF FULL</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GAUGE 2: SINYAL PWM -->
+        <div class="bento-card">
+          <div class="card-top">
+            <div>
+              <h2 class="section-heading">Gauge Sinyal PWM</h2>
+              <p class="section-desc">Modulasi daya MOSFET 8-bit (0 – 255)</p>
+            </div>
+            <span class="range-chip" id="pwmBadgeTop">PWM: 255 / 255</span>
+          </div>
+
+          <div class="modern-gauge-body">
+            <div class="ring-wrapper">
+              <svg viewBox="0 0 168 168" class="ring-svg">
+                <defs>
+                  <linearGradient id="ringGradPwm" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#2563eb" />
+                    <stop offset="55%" stop-color="#65a30d" />
+                    <stop offset="100%" stop-color="#eab308" />
+                  </linearGradient>
+                </defs>
+                <circle cx="84" cy="84" r="68" class="ring-bg" />
+                <circle id="ringPwmProgress" cx="84" cy="84" r="68" class="ring-progress" stroke="url(#ringGradPwm)" />
+              </svg>
+              <div class="ring-center">
+                <span class="ring-emoji">⚡</span>
+                <span class="ring-value" id="ringPwmText">100%</span>
+                <span class="ring-unit" id="ringPwmSub">255 / 255</span>
+              </div>
+            </div>
+
+            <div class="gauge-metrics">
+              <div class="metric-row">
+                <div class="metric-label-row">
+                  <span>Duty Cycle MOSFET</span>
+                  <strong id="pwmDutyLabel">100%</strong>
+                </div>
+                <div class="mini-bar-track">
+                  <div class="mini-bar-fill fill-pwm" id="pwmMiniBar" style="width: 100%"></div>
+                </div>
+              </div>
+              <div class="metric-row">
+                <div class="metric-label-row">
+                  <span>Mode Kontrol PID</span>
+                  <strong id="pidModeLabel" style="color: #2563eb;">Full Power (&lt; 54.6°C)</strong>
+                </div>
+              </div>
+              <div class="metric-row">
+                <div class="metric-label-row">
+                  <span>Frekuensi PWM ESP32</span>
+                  <strong>200 Hz (8-bit)</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BARIS 3: GRAFIK REAL-TIME NAIK TURUN SUHU & PWM -->
+      <section class="bento-card">
+        <div class="chart-top">
+          <div>
+            <h2 class="section-heading">Grafik Tren Suhu & PWM Real-Time</h2>
+            <p class="section-desc">Kurva naik-turun suhu (°C) dan respon daya PWM (%) secara langsung</p>
+          </div>
+          <div class="chart-legends">
+            <span><i class="leg-dot dot-green"></i> Suhu (°C)</span>
+            <span><i class="leg-dot dot-yellow"></i> Setpoint 55°C</span>
+            <span><i class="leg-dot dot-blue"></i> PWM (%)</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GENERATOR BANYAK EMOJI LUCU & HEATER MELAYANG DI TENGAH DISPLAY
+    // =========================================================================
+    (function initFloatingHeaterEmojis() {
+      const container = document.getElementById("floatingBg");
+      const funHeaterEmojis = [
+        "🔥", "🌡️", "☀️", "💨", "⚡", "🔆",
+        "🍎", "🍌", "🍍", "🥭", "🍊", "✨"
+      ];
+      const totalParticles = 42;
+
+      for (let i = 0; i < totalParticles; i++) {
+        const span = document.createElement("span");
+        span.className = "float-emoji";
+        span.textContent = funHeaterEmojis[i % funHeaterEmojis.length];
+        span.style.left = `${Math.random() * 98}%`;
+        span.style.fontSize = `${20 + Math.random() * 20}px`;
+        span.style.animationDuration = `${9 + Math.random() * 11}s`;
+        span.style.animationDelay = `${-Math.random() * 18}s`;
+        container.appendChild(span);
+      }
+    })();
+
+    // =========================================================================
+    // 2. KONFIGURASI LINK GOOGLE SPREADSHEET & APPS SCRIPT KELOMPOK 4
+    // =========================================================================
+    const LINK_SPREADSHEET = "https://docs.google.com/spreadsheets/d/1BtdaUl07faotUQAb5rENXzJm3Lx38_yyZG0Zuv3Bkv0/edit?usp=sharing";
+    const URL_APPS_SCRIPT  = "https://script.google.com/macros/s/AKfycbwu4-as4JMYL2wEtZNfZ433mj1dzoZmKnfB9_-udF2-Py_IKwCuyHrx4OjkOz0u-V8i/exec";
+
+    document.getElementById("spreadsheetCardLink").href = LINK_SPREADSHEET;
+
+    const SETPOINT = 55.0;
+    const RING_CIRCUMFERENCE = 427.26; // 2 * Math.PI * 68
+
+    let modeSpreadsheet = false;
+    let simSuhu = 27.6;
+    let stepCounter = 0;
+
+    // =========================================================================
+    // 3. INISIALISASI GRAFIK REAL-TIME (CHART.JS)
+    // =========================================================================
+    const ctx = document.getElementById("trendChart").getContext("2d");
+
+    const greenAreaGrad = ctx.createLinearGradient(0, 0, 0, 260);
+    greenAreaGrad.addColorStop(0, "rgba(22, 163, 74, 0.30)");
+    greenAreaGrad.addColorStop(1, "rgba(22, 163, 74, 0.0)");
+
+    const trendChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "Suhu (°C)",
+            data: [],
+            borderColor: "#16a34a",
+            backgroundColor: greenAreaGrad,
+            borderWidth: 2.8,
+            tension: 0.4,
+            fill: true,
+            pointRadius: 3.5,
+            pointHoverRadius: 6,
+            pointBackgroundColor: "#16a34a",
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 2,
+            yAxisID: "ySuhu"
+          },
+          {
+            label: "Setpoint (55°C)",
+            data: [],
+            borderColor: "#eab308",
+            borderWidth: 2.2,
+            borderDash: [6, 5],
+            pointRadius: 0,
+            fill: false,
+            yAxisID: "ySuhu"
+          },
+          {
+            label: "PWM (%)",
+            data: [],
+            borderColor: "#2563eb",
+            backgroundColor: "rgba(37, 99, 235, 0.08)",
+            borderWidth: 2.4,
+            tension: 0.32,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: "#2563eb",
+            pointBorderColor: "#ffffff",
+            pointBorderWidth: 1.5,
+            yAxisID: "yPwm"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#ffffff",
+            titleColor: "#1e293b",
+            bodyColor: "#334155",
+            borderColor: "#fde68a",
+            borderWidth: 1.5,
+            padding: 12,
+            boxPadding: 5,
+            usePointStyle: true
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: "#94a3b8", font: { size: 11 }, maxTicksLimit: 9 }
+          },
+          ySuhu: {
+            type: "linear",
+            position: "left",
+            min: 20,
+            max: 65,
+            title: { display: true, text: "Suhu (°C)", color: "#16a34a", font: { weight: "700" } },
+            grid: { color: "rgba(226, 232, 240, 0.7)" },
+            ticks: { color: "#64748b", font: { size: 11 } }
+          },
+          yPwm: {
+            type: "linear",
+            position: "right",
+            min: 0,
+            max: 105,
+            title: { display: true, text: "PWM (%)", color: "#2563eb", font: { weight: "700" } },
+            grid: { drawOnChartArea: false },
+            ticks: { color: "#64748b", font: { size: 11 } }
+          }
+        }
+      }
+    });
+
+    // =========================================================================
+    // 4. UPDATE RADIAL RING GAUGE SUHU & PWM
+    // =========================================================================
+    function renderRadialGauges(suhu, pwmRaw) {
+      // Gauge Suhu (Rentang 20°C - 70°C)
+      const sClamp = Math.min(Math.max(suhu, 20), 70);
+      const sRatio = (sClamp - 20) / 50;
+      const sOffset = RING_CIRCUMFERENCE * (1 - sRatio);
+
+      document.getElementById("ringTempProgress").style.strokeDashoffset = sOffset;
+      document.getElementById("ringTempText").textContent = suhu.toFixed(1);
+
+      const pctToTarget = Math.min(Math.max(Math.round(((suhu - 20) / (SETPOINT - 20)) * 100), 0), 100);
+      document.getElementById("tempProgressPct").textContent = `${pctToTarget}%`;
+      document.getElementById("tempMiniBar").style.width = `${pctToTarget}%`;
+
+      const delta = suhu - SETPOINT;
+      const sign = delta > 0 ? "+" : "";
+      document.getElementById("tempDeltaLabel").textContent = `${sign}${delta.toFixed(1)} °C`;
+
+      // Gauge PWM (Rentang 0 - 255)
+      const pClamp = Math.min(Math.max(pwmRaw, 0), 255);
+      const pPercent = Math.round((pClamp / 255) * 100);
+      const pRatio = pClamp / 255;
+      const pOffset = RING_CIRCUMFERENCE * (1 - pRatio);
+
+      document.getElementById("ringPwmProgress").style.strokeDashoffset = pOffset;
+      document.getElementById("ringPwmText").textContent = `${pPercent}%`;
+      document.getElementById("ringPwmSub").textContent = `${pClamp} / 255`;
+      document.getElementById("pwmBadgeTop").textContent = `PWM: ${pClamp} / 255`;
+      document.getElementById("pwmDutyLabel").textContent = `${pPercent}%`;
+      document.getElementById("pwmMiniBar").style.width = `${pPercent}%`;
+
+      return pPercent;
+    }
+
+    // =========================================================================
+    // 5. UPDATE SEMUA KARTU & GRAFIK
+    // =========================================================================
+    function updateDashboard(suhu, pwmRaw, labelWaktu) {
+      const pwmPercent = renderRadialGauges(suhu, pwmRaw);
+
+      document.getElementById("cardTempVal").textContent = suhu.toFixed(1);
+      document.getElementById("cardPwmPercent").textContent = pwmPercent;
+      document.getElementById("cardPwmRaw").textContent = `Nilai PWM: ${pwmRaw} / 255`;
+
+      const trendBadge = document.getElementById("tempTrendBadge");
+      const heaterStatus = document.getElementById("heaterStatusLabel");
+      const pidMode = document.getElementById("pidModeLabel");
+
+      if (suhu < 54.6) {
+        trendBadge.textContent = "Pemanasan Penuh (100%)";
+        trendBadge.className = "tag-pill tag-blue";
+        heaterStatus.textContent = "AKTIF FULL (3H)";
+        heaterStatus.style.color = "#2563eb";
+        pidMode.textContent = "Full Power (< 54.6°C)";
+      } else if (suhu >= 54.6 && suhu < 56.0) {
+        trendBadge.textContent = "Stabil di Setpoint 55°C";
+        trendBadge.className = "tag-pill tag-green";
+        heaterStatus.textContent = "MODULASI PID";
+        heaterStatus.style.color = "#16a34a";
+        pidMode.textContent = "PID Active (≥ 54.6°C)";
+      } else {
+        trendBadge.textContent = "Pengaman Batas Atas";
+        trendBadge.className = "tag-pill tag-yellow";
+        heaterStatus.textContent = "CUT-OFF (≥ 56°C)";
+        heaterStatus.style.color = "#d97706";
+        pidMode.textContent = "Safety Cutoff";
+      }
+
+      if (trendChart.data.labels.length >= 25) {
+        trendChart.data.labels.shift();
+        trendChart.data.datasets[0].data.shift();
+        trendChart.data.datasets[1].data.shift();
+        trendChart.data.datasets[2].data.shift();
+      }
+
+      trendChart.data.labels.push(labelWaktu);
+      trendChart.data.datasets[0].data.push(Number(suhu.toFixed(1)));
+      trendChart.data.datasets[1].data.push(SETPOINT);
+      trendChart.data.datasets[2].data.push(pwmPercent);
+      trendChart.update();
+    }
+
+    // =========================================================================
+    // 6. SIMULASI OTOMATIS (NAIK KE 55°C & MODULASI PWM PID)
+    // =========================================================================
+    function runSimulation() {
+      stepCounter++;
+      if (simSuhu < 54.6) {
+        simSuhu += 1.6;
+      } else {
+        simSuhu = 55.1 + Math.sin(stepCounter * 0.55) * 0.25;
+      }
+
+      let simPwm = 255;
+      if (simSuhu >= 54.6) {
+        simPwm = Math.round(162 - (simSuhu - 55.0) * 85);
+        simPwm = Math.min(Math.max(simPwm, 95), 220);
+      }
+
+      const nowTime = new Date().toLocaleTimeString("id-ID", { hour12: false });
+      updateDashboard(simSuhu, simPwm, nowTime);
+    }
+
+    // =========================================================================
+    // 7. AMBIL DATA ASLI DARI GOOGLE SPREADSHEET
+    // =========================================================================
+    async function fetchSpreadsheetLive() {
+      try {
+        const res = await fetch(URL_APPS_SCRIPT);
+        const json = await res.json();
+        const suhu = parseFloat(json.suhu);
+        const pwm = parseInt(json.pwm, 10);
+        const waktu = json.waktu || new Date().toLocaleTimeString("id-ID", { hour12: false });
+
+        document.getElementById("liveStatusText").textContent = "Terhubung Spreadsheet";
+        updateDashboard(suhu, pwm, waktu);
+      } catch (err) {
+        document.getElementById("liveStatusText").textContent = "Menunggu Link Apps Script";
+      }
+    }
+
+    setInterval(() => {
+      if (modeSpreadsheet) {
+        fetchSpreadsheetLive();
+      } else {
+        runSimulation();
+      }
+    }, 2000);
+
+    // Jalankan titik perdana langsung saat halaman dimuat
+    runSimulation();
+
+    // Tombol Ganti Mode Sumber Data
+    document.getElementById("btnSwitchSource").addEventListener("click", () => {
+      modeSpreadsheet = !modeSpreadsheet;
+      document.getElementById("sourceLabel").textContent = modeSpreadsheet
+        ? "Mode: Google Sheets"
+        : "Mode: Simulasi Live";
+      document.getElementById("liveStatusText").textContent = modeSpreadsheet
+        ? "Menghubungkan Sheets..."
+        : "Live Telemetry";
+    });
+
+    // Tombol Reset Grafik
+    document.getElementById("btnResetGraph").addEventListener("click", () => {
+      trendChart.data.labels = [];
+      trendChart.data.datasets.forEach((d) => (d.data = []));
+      trendChart.update();
+    });
+  </script>
+</body>
+</html>
